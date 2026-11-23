@@ -1,0 +1,7 @@
+*.csv
+*.RData
+*.rds
+.Rproj.user/
+.Rhistory
+.Rapp.history
+rsconnect/
