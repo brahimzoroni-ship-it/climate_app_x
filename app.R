@@ -25,10 +25,18 @@ source("R/feature_engineering.R")
 source("R/eda_analysis.R")
 source("R/statistical_tests.R")
 
-# Load and prepare data
-raw_data <- load_raw_data("data/raw/climate.csv")
-clean_data <- clean_climate_data(raw_data)
-df_master <- engineer_features(clean_data)
+# Load preprocessed master dataset if available for instant app startup, otherwise compute and cache
+processed_path <- "data/processed/df_master.rds"
+df_master <- if (file.exists(processed_path)) {
+  readRDS(processed_path)
+} else {
+  raw_data <- load_raw_data("data/raw/climate.csv")
+  clean_data <- clean_climate_data(raw_data)
+  feat_df <- engineer_features(clean_data)
+  dir.create("data/processed", showWarnings = FALSE, recursive = TRUE)
+  saveRDS(feat_df, processed_path)
+  feat_df
+}
 
 # Load trained ML models and results
 ml_results_path <- "models/model_results.rds"

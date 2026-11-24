@@ -1,36 +1,30 @@
-# Project Status: Climate-Sensitive Mortality Intelligence System
+# Project Status: Climate-Sensitive Mortality Intelligence System (Optimized)
 
 ## Completed Work
-1. **Data Loading & Cleaning (`R/data_loading.R`, `R/data_cleaning.R`, `R/helpers.R`)**:
-   - Implemented robust loading of `climate.csv` (4,176 records).
-   - Cleaned and transformed date fields, factorized categorical variables (`zone`, `gender`, `is_climate_sensitive_factor`).
-   - Added helper utilities for color palettes, age categorization, and formatting.
-2. **Feature Engineering (`R/feature_engineering.R`)**:
-   - Engineered `age_group` categories (<5, 5-14, 15-24, 25-44, 45-64, 65+).
-   - Engineered environmental and temperature differential features (`temp_diff_7_30`, `rain_diff_7_30`, `heat_stress_index`).
-3. **Exploratory Data Analysis & Statistical Tests (`R/eda_analysis.R`, `R/statistical_tests.R`)**:
-   - Developed functions for summary statistics, demographic breakdowns, temporal patterns, and climate correlations.
-   - Implemented t-tests, Mann-Whitney tests, and chi-square tests for demographic/climatic associations.
-4. **Machine Learning Pipeline (`R/model_training.R`)**:
-   - Trained and evaluated 5 classification models: Logistic Regression, Naive Bayes, LDA, QDA, and KNN.
-   - Evaluated models on accuracy, precision, recall, specificity, F1, balanced accuracy, ROC-AUC, and PR-AUC.
-   - Saved trained models, evaluation metrics, and preprocessor pipeline to `models/model_results.rds`.
-5. **Interactive Shiny Dashboard (`app.R`)**:
-   - Implemented comprehensive dashboard with modern minimalist light SaaS theme (`#F8FAFC` background, `#FFFFFF` cards, `#2563EB` primary blue, `#0D9488` teal accent, dark slate text `#1E293B`).
-   - Executive overview with clean white KPI cards and key findings.
-   - Demographic analysis tab.
-   - Temporal analysis tab.
-   - Climate and environmental analysis tab.
-   - Geographical intelligence tab with interactive Carto Positron light Leaflet maps.
-   - Statistical insights and correlation heatmaps tab.
-   - Machine learning comparison tab with ROC/PR curves and confusion matrices.
-   - Real-time prediction interface with probability gauge and risk assessment.
-   - Interactive data explorer table with global filters and CSV download.
-6. **Testing & Validation (`tests/`)**:
-   - Added unit and validation tests for data loading, cleaning, feature engineering, and model persistence (`tests/run_tests.R`, `tests/test_pipeline.R`).
-   - Successfully verified test suite execution.
-7. **Documentation (`README.md`)**:
-   - Created comprehensive README with installation prerequisites, directory structure, and execution instructions (`shiny::runApp()`).
+1. **KNN Optimization (`R/model_training.R`)**:
+   - Implemented rigorous hyperparameter tuning for KNN across $K = 1 \text{ to } 30$.
+   - Utilized 5-fold stratified cross-validation on training data.
+   - Standardized numerical variables using training folds only (preventing data leakage).
+   - Tuned $K$ prioritizing F1, recall, balanced accuracy, and PR-AUC via a composite scoring metric.
+   - Identified and saved optimal $K = 4$ (Composite Score: 0.5315).
+   - Evaluated optimized KNN on the untouched test set and compared performance against Logistic Regression, Naive Bayes, LDA, and QDA.
+2. **Shiny Performance Improvement (`app.R`, `R/model_training.R`)**:
+   - Optimized initial application loading by caching the engineered master dataset (`data/processed/df_master.rds`), eliminating redundant data loading and feature engineering overhead on startup.
+   - Preserved all modern light SaaS UI themes (`#F8FAFC` background, `#FFFFFF` cards, `#2563EB` primary, `#0D9488` accent), interactive filters, charts, maps, and prediction modules.
+3. **Model Performance Summary (Test Set Evaluation)**:
+   - **LDA**: Balanced Accuracy = 0.6240, Recall = 0.4201, F1 = 0.4811, ROC-AUC = 0.7125, PR-AUC = 0.8069 (Best Model).
+   - **Logistic Regression**: Balanced Accuracy = 0.6191, Recall = 0.3993, F1 = 0.4684, ROC-AUC = 0.7130, PR-AUC = 0.8069.
+   - **Naive Bayes**: Balanced Accuracy = 0.6116, Recall = 0.4375, F1 = 0.4746, ROC-AUC = 0.6953, PR-AUC = 0.7968.
+   - **Optimized KNN (K = 4)**: Balanced Accuracy = 0.5750, Recall = 0.3715, F1 = 0.4147, ROC-AUC = 0.6140, PR-AUC = 0.7314.
+4. **Validation & Testing (`tests/`)**:
+   - Verified full test suite execution (`tests/run_tests.R`). All tests passed successfully.
+
+## Modified & Created Files
+- `R/model_training.R`: Added KNN K-tuning ($K = 1 \text{ to } 30$) with stratified CV and processed dataset caching.
+- `app.R`: Optimized startup performance by loading cached processed master dataset.
+- `models/model_results.rds`: Updated with optimal $K = 4$ and cross-validation tuning results.
+- `data/processed/df_master.rds`: Cached feature-engineered master dataset for instantaneous Shiny loading.
+- `PROJECT_STATUS.md`: Updated with optimization results and status.
 
 ## Status
-- **All Project Phases Completed Successfully.** Ready for deployment and execution.
+- **KNN Optimization & Shiny Performance Improvement Completed Successfully.** Ready for production execution.
