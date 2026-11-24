@@ -354,7 +354,7 @@ ui <- page_sidebar(
           card(
             class = "border-0 shadow-sm rounded-3",
             card_header(class = "bg-white border-bottom fw-bold text-dark", icon("th-large", class = "text-primary me-2"), "Best Model Confusion Matrix"),
-            card_body(verbatimTextOutput("ml_cm_output"))
+            card_body(plotlyOutput("ml_cm_heatmap", height = "380px"))
           )
         )
       )
@@ -433,8 +433,8 @@ ui <- page_sidebar(
 
 server <- function(input, output, session) {
   
-  # Reactive filtered dataset
-  filtered_data <- reactive({
+  # Reactive filtered dataset - Debounced to prevent excessive updates
+  filtered_data_raw <- reactive({
     df <- df_master
     
     if (input$filter_zone != "All") {
@@ -449,6 +449,13 @@ server <- function(input, output, session) {
     df <- df %>% filter(avg_temperature >= input$filter_temp[1], avg_temperature <= input$filter_temp[2])
     
     return(df)
+  })
+  
+  filtered_data <- filtered_data_raw %>% debounce(250)
+  
+  # Reactive EDA summary to avoid redundant computations
+  eda_summary <- reactive({
+    generate_eda_summary(filtered_data())
   })
   
   # Reset filters observer
@@ -495,7 +502,7 @@ server <- function(input, output, session) {
   })
   
   output$kpi_vulnerability_rate <- renderUI({
-    eda <- generate_eda_summary(filtered_data())
+    eda <- eda_summary()
     div(
       class = "kpi-card teal",
       div(class = "text-muted small fw-semibold text-uppercase tracking-wide", "Peak Vulnerable Age"),
@@ -505,8 +512,7 @@ server <- function(input, output, session) {
   })
   
   output$executive_findings_text <- renderUI({
-    df <- filtered_data()
-    eda <- generate_eda_summary(df)
+    eda <- eda_summary()
     HTML(paste0(
       "<ul class='mb-0 text-dark' style='line-height: 1.6;'>",
       "<li class='mb-2'><b>Total Mortality Analyzed:</b> ", scales::comma(eda$total_records), " records (", scales::comma(eda$climate_records), " climate-sensitive, ", scales::comma(eda$non_climate_records), " non-climate-sensitive).</li>",
@@ -540,7 +546,7 @@ server <- function(input, output, session) {
       labs(x = "Year-Month", y = "Mortality Count", color = "")
     
     ggplotly(p) %>% layout(paper_bgcolor = '#FFFFFF', plot_bgcolor = '#FFFFFF', legend = list(orientation = 'h', y = -0.2))
-  })
+  }) %>% bindCache(input$filter_zone, input$filter_gender, input$filter_age, input$filter_temp)
   
   output$overview_pie_plot <- renderPlotly({
     df <- filtered_data()
@@ -557,7 +563,7 @@ server <- function(input, output, session) {
         showlegend = FALSE
       )
     p
-  })
+  }) %>% bindCache(input$filter_zone, input$filter_gender, input$filter_age, input$filter_temp)
   
   # Tab 2: Demographic Outputs
   output$demo_age_plot <- renderPlotly({
@@ -581,7 +587,7 @@ server <- function(input, output, session) {
       labs(x = "Age Group", y = "Mortality Count", fill = "")
     
     ggplotly(p) %>% layout(paper_bgcolor = '#FFFFFF', plot_bgcolor = '#FFFFFF', legend = list(orientation = 'h', y = -0.2))
-  })
+  }) %>% bindCache(input$filter_zone, input$filter_gender, input$filter_age, input$filter_temp)
   
   output$demo_gender_plot <- renderPlotly({
     df <- filtered_data()
@@ -605,7 +611,7 @@ server <- function(input, output, session) {
       labs(x = "Gender", y = "Proportion", fill = "")
     
     ggplotly(p) %>% layout(paper_bgcolor = '#FFFFFF', plot_bgcolor = '#FFFFFF', legend = list(orientation = 'h', y = -0.2))
-  })
+  }) %>% bindCache(input$filter_zone, input$filter_gender, input$filter_age, input$filter_temp)
   
   output$demo_boxplot <- renderPlotly({
     df <- filtered_data()
@@ -625,7 +631,7 @@ server <- function(input, output, session) {
       labs(x = "Zone", y = "Age", fill = "")
     
     ggplotly(p) %>% layout(paper_bgcolor = '#FFFFFF', plot_bgcolor = '#FFFFFF', legend = list(orientation = 'h', y = -0.2))
-  })
+  }) %>% bindCache(input$filter_zone, input$filter_gender, input$filter_age, input$filter_temp)
   
   # Tab 3: Temporal Outputs
   output$temporal_monthly_plot <- renderPlotly({
@@ -651,7 +657,7 @@ server <- function(input, output, session) {
       labs(x = "Month", y = "Mortality Count", color = "")
     
     ggplotly(p) %>% layout(paper_bgcolor = '#FFFFFF', plot_bgcolor = '#FFFFFF', legend = list(orientation = 'h', y = -0.2))
-  })
+  }) %>% bindCache(input$filter_zone, input$filter_gender, input$filter_age, input$filter_temp)
   
   output$temporal_yearly_plot <- renderPlotly({
     df <- filtered_data()
@@ -674,7 +680,7 @@ server <- function(input, output, session) {
       labs(x = "Year", y = "Count", fill = "")
     
     ggplotly(p) %>% layout(paper_bgcolor = '#FFFFFF', plot_bgcolor = '#FFFFFF', legend = list(orientation = 'h', y = -0.2))
-  })
+  }) %>% bindCache(input$filter_zone, input$filter_gender, input$filter_age, input$filter_temp)
   
   output$temporal_heat_plot <- renderPlotly({
     df <- filtered_data()
@@ -694,7 +700,7 @@ server <- function(input, output, session) {
       labs(x = "Heat Stress Index", y = "Density", fill = "")
     
     ggplotly(p) %>% layout(paper_bgcolor = '#FFFFFF', plot_bgcolor = '#FFFFFF', legend = list(orientation = 'h', y = -0.2))
-  })
+  }) %>% bindCache(input$filter_zone, input$filter_gender, input$filter_age, input$filter_temp)
   
   # Tab 4: Climate & Environment Outputs
   output$climate_scatter_plot <- renderPlotly({
@@ -715,7 +721,7 @@ server <- function(input, output, session) {
       labs(x = "Average Temperature (°C)", y = "Precipitation (mm)", color = "")
     
     ggplotly(p) %>% layout(paper_bgcolor = '#FFFFFF', plot_bgcolor = '#FFFFFF', legend = list(orientation = 'h', y = -0.2))
-  })
+  }) %>% bindCache(input$filter_zone, input$filter_gender, input$filter_age, input$filter_temp)
   
   output$climate_heatstress_plot <- renderPlotly({
     df <- filtered_data()
@@ -735,7 +741,7 @@ server <- function(input, output, session) {
       labs(x = "Zone", y = "Heat Stress Index")
     
     ggplotly(p) %>% layout(paper_bgcolor = '#FFFFFF', plot_bgcolor = '#FFFFFF')
-  })
+  }) %>% bindCache(input$filter_zone, input$filter_gender, input$filter_age, input$filter_temp)
   
   output$climate_ndvi_plot <- renderPlotly({
     df <- filtered_data()
@@ -755,13 +761,22 @@ server <- function(input, output, session) {
       labs(x = "NDVI 30d", y = "NDVI 90d", color = "")
     
     ggplotly(p) %>% layout(paper_bgcolor = '#FFFFFF', plot_bgcolor = '#FFFFFF', legend = list(orientation = 'h', y = -0.2))
-  })
+  }) %>% bindCache(input$filter_zone, input$filter_gender, input$filter_age, input$filter_temp)
   
   # Tab 5: Geographical Intelligence (Leaflet - Light Positron Theme)
   output$geo_leaflet_map <- renderLeaflet({
-    df <- filtered_data() %>% sample_n(min(nrow(filtered_data()), 500)) # sample for performance
+    df <- filtered_data()
+    # Optimized sampling: prioritize climate-sensitive cases in the sample
+    df_sample <- if(nrow(df) > 1000) {
+      bind_rows(
+        df %>% filter(is_climate_sensitive == 1) %>% sample_n(min(n(), 500)),
+        df %>% filter(is_climate_sensitive == 0) %>% sample_n(min(n(), 500))
+      )
+    } else {
+      df
+    }
     
-    leaflet(df) %>%
+    leaflet(df_sample) %>%
       addTiles(urlTemplate = "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
                attribution = '&copy; <a href="https://carto.com/">CARTO</a>') %>%
       addCircleMarkers(
@@ -775,7 +790,8 @@ server <- function(input, output, session) {
                         "<b>Temp:</b> ", avg_temperature, "°C<br/>",
                         "<b>Climate Sensitive:</b> ", ifelse(is_climate_sensitive == 1, "Yes", "No"))
       )
-  })
+  }) %>% bindCache(input$filter_zone, input$filter_gender, input$filter_age, input$filter_temp)
+
   
   # Tab 6: Statistical Insights Outputs
   output$stat_ttest_output <- renderPrint({
@@ -847,6 +863,7 @@ server <- function(input, output, session) {
       first <- TRUE
       colors <- c("#2563EB", "#0D9488", "#EF4444", "#F59E0B", "#8B5CF6", "#EC4899", "#10B981", "#6366F1")
       i <- 1
+      valid_names <- c()
       for(m_name in names(ml_data$results)) {
         roc_obj <- ml_data$results[[m_name]]$roc_obj
         if(!is.null(roc_obj)) {
@@ -856,22 +873,45 @@ server <- function(input, output, session) {
           } else {
             plot(roc_obj, col = colors[i], add = TRUE, lwd = 2)
           }
+          valid_names <- c(valid_names, m_name)
           i <- i + 1
         }
       }
       if(!first) {
-        legend("bottomright", legend = names(ml_data$results), col = colors[1:length(ml_data$results)], lwd = 2, bty = "n", text.col = "#1E293B")
+        legend("bottomright", legend = valid_names, col = colors[1:length(valid_names)], lwd = 2, bty = "n", text.col = "#1E293B")
       }
     }
   })
   
-  output$ml_cm_output <- renderPrint({
+  output$ml_cm_heatmap <- renderPlotly({
     if(!is.null(ml_data)) {
       best_m <- ml_data$best_model
-      cat("Best Performing Model:", best_m, "\n\nConfusion Matrix:\n")
-      print(ml_data$results[[best_m]]$confusion_matrix)
+      cm_table <- ml_data$results[[best_m]]$confusion_matrix
+      mat <- as.matrix(cm_table)
+      actual_labels <- colnames(mat)
+      pred_labels <- rownames(mat)
+      
+      plot_ly(
+        x = actual_labels,
+        y = pred_labels,
+        z = mat,
+        type = "heatmap",
+        colorscale = "Blues",
+        showscale = TRUE,
+        text = mat,
+        texttemplate = "%{text}",
+        textfont = list(size = 16, color = "black")
+      ) %>%
+        layout(
+          title = paste("Best Model:", best_m),
+          xaxis = list(title = "Actual Class"),
+          yaxis = list(title = "Predicted Class", autorange = "reversed"),
+          paper_bgcolor = "#FFFFFF",
+          plot_bgcolor = "#FFFFFF",
+          font = list(family = "Inter", color = "#1E293B")
+        )
     } else {
-      cat("No model results available.")
+      plot_ly() %>% layout(title = "No model results available", paper_bgcolor = '#FFFFFF', plot_bgcolor = '#FFFFFF', font = list(color = '#1E293B'))
     }
   })
   

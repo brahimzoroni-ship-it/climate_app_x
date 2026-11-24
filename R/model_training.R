@@ -101,16 +101,18 @@ train_and_evaluate_models <- function(data_path = "data/raw/climate.csv", output
   # 4. QDA (Quadratic Discriminant Analysis)
   message("Training QDA...")
   tryCatch({
-    qda_model <- qda(target ~ ., data = train_lda)
-    qda_pred_obj <- predict(qda_model, newdata = test_lda)
+    qda_train_df <- train_scaled %>% dplyr::select(target, age, avg_temperature, precipitation, elevation, heat_stress_index)
+    qda_test_df <- test_scaled %>% dplyr::select(target, age, avg_temperature, precipitation, elevation, heat_stress_index)
+    qda_model <- qda(target ~ ., data = qda_train_df)
+    qda_pred_obj <- predict(qda_model, newdata = qda_test_df)
     qda_pred <- qda_pred_obj$class
     qda_prob <- qda_pred_obj$posterior[, "Class1"]
     models$QDA <- qda_model
     results$QDA <- evaluate_model_preds(test_scaled$target, qda_pred, qda_prob)
   }, error = function(e) {
-    message("QDA failed due to collinearity or small group size: ", e$message)
+    message("QDA training failed: ", e$message)
     models$QDA <- NULL
-    results$QDA <- list(accuracy = 0.5, precision = 0, recall = 0, specificity = 0, f1 = 0, balanced_accuracy = 0.5, roc_auc = 0.5, pr_auc = 0.5)
+    results$QDA <- list(confusion_matrix = matrix(0, 2, 2, dimnames = list(c("Class0", "Class1"), c("Class0", "Class1"))), accuracy = 0.5, precision = 0, recall = 0, specificity = 0, f1 = 0, balanced_accuracy = 0.5, roc_auc = 0.5, pr_auc = 0.5, roc_obj = NULL)
   })
   
   # 5. KNN Optimization (K = 1 to 30 with Stratified CV)
@@ -330,4 +332,9 @@ evaluate_model_preds <- function(actual, predicted, probabilities) {
     pr_auc = as.numeric(pr_auc_val),
     roc_obj = roc_obj
   )
+}
+
+# Execute training and evaluation if run as script
+if (!interactive()) {
+  train_and_evaluate_models()
 }
