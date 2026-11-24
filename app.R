@@ -334,7 +334,7 @@ ui <- page_sidebar(
           width = 12,
           card(
             class = "border-0 shadow-sm rounded-3",
-            card_header(class = "bg-white border-bottom fw-bold text-dark", icon("table", class = "text-primary me-2"), "Model Performance Metrics Comparison (5 Classifiers)"),
+            card_header(class = "bg-white border-bottom fw-bold text-dark", icon("table", class = "text-primary me-2"), "Model Performance Metrics Comparison (8 Classifiers)"),
             card_body(DTOutput("ml_metrics_table"))
           )
         )
@@ -845,7 +845,7 @@ server <- function(input, output, session) {
     if(!is.null(ml_data)) {
       par(bg = "#FFFFFF", col.axis = "#1E293B", col.lab = "#1E293B", col.main = "#1E293B", fg = "#E2E8F0")
       first <- TRUE
-      colors <- c("#2563EB", "#0D9488", "#EF4444", "#F59E0B", "#8B5CF6")
+      colors <- c("#2563EB", "#0D9488", "#EF4444", "#F59E0B", "#8B5CF6", "#EC4899", "#10B981", "#6366F1")
       i <- 1
       for(m_name in names(ml_data$results)) {
         roc_obj <- ml_data$results[[m_name]]$roc_obj
@@ -927,6 +927,20 @@ server <- function(input, output, session) {
     } else if(best_m == "LDA") {
       p_obj <- predict(model_obj, newdata = new_obs_scaled)
       prob <- p_obj$posterior[, "Class1"]
+    } else if(best_m == "KNN") {
+      # Prepare new observation for KNN
+      new_obs_knn_x <- model.matrix(target ~ . - 1, data = new_obs_scaled)
+      common_cols <- intersect(colnames(model_obj$train_x), colnames(new_obs_knn_x))
+      # Ensure all training columns are present
+      new_obs_knn_x_final <- matrix(0, nrow = 1, ncol = length(colnames(model_obj$train_x)))
+      colnames(new_obs_knn_x_final) <- colnames(model_obj$train_x)
+      for(col in common_cols) new_obs_knn_x_final[1, col] <- new_obs_knn_x[1, col]
+      
+      knn_res <- class::knn(train = model_obj$train_x, test = new_obs_knn_x_final, cl = model_obj$train_cl, k = model_obj$k, prob = TRUE)
+      knn_prob <- attr(knn_res, "prob")
+      prob <- ifelse(knn_res == "Class1", knn_prob, 1 - knn_prob)
+    } else if(best_m %in% c("RandomForest", "XGBoost", "GBM")) {
+      prob <- predict(model_obj, newdata = new_obs_scaled, type = "prob")[, "Class1"]
     } else {
       prob <- 0.65
     }

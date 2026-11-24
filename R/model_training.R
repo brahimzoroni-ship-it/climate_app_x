@@ -9,6 +9,9 @@ suppressPackageStartupMessages({
   library(class)
   library(pROC)
   library(PRROC)
+  library(ranger)
+  library(xgboost)
+  library(gbm)
 })
 
 source("R/data_loading.R")
@@ -188,6 +191,81 @@ train_and_evaluate_models <- function(data_path = "data/raw/climate.csv", output
   models$KNN <- list(train_x = train_knn_x, train_cl = train_scaled$target, k = optimal_k)
   results$KNN <- evaluate_model_preds(test_scaled$target, knn_pred, knn_prob_class1)
   
+  # Caret Train Control for remaining models
+  cv_ctrl <- trainControl(
+    method = "cv",
+    number = 5,
+    classProbs = TRUE,
+    summaryFunction = twoClassSummary,
+    savePredictions = "final",
+    allowParallel = TRUE
+  )
+
+  # 6. Random Forest (via ranger)
+  message("Tuning Random Forest (ranger)...")
+  rf_grid <- expand.grid(
+    mtry = c(2, floor(sqrt(ncol(train_scaled))), 10),
+    splitrule = "gini",
+    min.node.size = c(1, 5, 10)
+  )
+  rf_model <- train(
+    target ~ ., data = train_scaled,
+    method = "ranger",
+    trControl = cv_ctrl,
+    tuneGrid = rf_grid,
+    metric = "ROC",
+    importance = 'impurity'
+  )
+  rf_prob <- predict(rf_model, newdata = test_scaled, type = "prob")[, "Class1"]
+  rf_pred <- predict(rf_model, newdata = test_scaled)
+  models$RandomForest <- rf_model
+  results$RandomForest <- evaluate_model_preds(test_scaled$target, rf_pred, rf_prob)
+
+  # 7. XGBoost
+  message("Tuning XGBoost...")
+  xgb_grid <- expand.grid(
+    nrounds = c(50, 100),
+    max_depth = c(3, 6),
+    eta = c(0.01, 0.1),
+    gamma = 0,
+    colsample_bytree = c(0.6, 0.8),
+    min_child_weight = 1,
+    subsample = c(0.7, 1)
+  )
+  xgb_model <- train(
+    target ~ ., data = train_scaled,
+    method = "xgbTree",
+    trControl = cv_ctrl,
+    tuneGrid = xgb_grid,
+    metric = "ROC",
+    verbosity = 0
+  )
+  xgb_prob <- predict(xgb_model, newdata = test_scaled, type = "prob")[, "Class1"]
+  xgb_pred <- predict(xgb_model, newdata = test_scaled)
+  models$XGBoost <- xgb_model
+  results$XGBoost <- evaluate_model_preds(test_scaled$target, xgb_pred, xgb_prob)
+
+  # 8. Gradient Boosting (GBM)
+  message("Tuning Gradient Boosting (GBM)...")
+  gbm_grid <- expand.grid(
+    interaction.depth = c(1, 3, 5),
+    n.trees = c(50, 100, 150),
+    shrinkage = c(0.01, 0.1),
+    n.minobsinnode = 10
+  )
+  gbm_model <- train(
+    target ~ ., data = train_scaled,
+    method = "gbm",
+    trControl = cv_ctrl,
+    tuneGrid = gbm_grid,
+    metric = "ROC",
+    verbose = FALSE
+  )
+  gbm_prob <- predict(gbm_model, newdata = test_scaled, type = "prob")[, "Class1"]
+  gbm_pred <- predict(gbm_model, newdata = test_scaled)
+  models$GBM <- gbm_model
+  results$GBM <- evaluate_model_preds(test_scaled$target, gbm_pred, gbm_prob)
+
   # Select best model based on Balanced Accuracy
   metric_df <- data.frame(
     Model = names(results),
