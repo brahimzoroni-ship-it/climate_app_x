@@ -16,15 +16,15 @@
    - Evaluated models on accuracy, precision, recall, specificity, F1, balanced accuracy, ROC-AUC, and PR-AUC.
    - Saved trained models, evaluation metrics, and preprocessor pipeline to `models/model_results.rds`.
 5. **Interactive Shiny Dashboard (`app.R`)**:
-   - Implemented comprehensive dashboard with bslib dark navy/turquoise theme (`#1b2631`, `#18bc9c`, `#3498db`, `#e67e22`).
-   - Executive overview with KPI cards and key findings.
+   - Implemented comprehensive dashboard with modern minimalist light SaaS theme (`#F8FAFC` background, `#FFFFFF` cards, `#2563EB` primary blue, `#0D9488` teal accent, dark slate text `#1E293B`).
+   - Executive overview with clean white KPI cards and key findings.
    - Demographic analysis tab.
    - Temporal analysis tab.
    - Climate and environmental analysis tab.
-   - Geographical intelligence tab with interactive Leaflet maps.
-   - Statistical insights and heatmaps tab.
+   - Geographical intelligence tab with interactive Carto Positron light Leaflet maps.
+   - Statistical insights and correlation heatmaps tab.
    - Machine learning comparison tab with ROC/PR curves and confusion matrices.
-   - Real-time prediction interface with class and probability output.
+   - Real-time prediction interface with probability gauge and risk assessment.
    - Interactive data explorer table with global filters and CSV download.
 6. **Testing & Validation (`tests/`)**:
    - Added unit and validation tests for data loading, cleaning, feature engineering, and model persistence (`tests/run_tests.R`, `tests/test_pipeline.R`).

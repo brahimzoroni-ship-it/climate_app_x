@@ -11,7 +11,7 @@ Climate change introduces acute and chronic health stressors—ranging from extr
 2. **Advanced Feature Engineering**: Extraction of age cohorts, temperature differentials ($T_{7d} - T_{30d}$), rainfall anomalies, and composite heat stress indices.
 3. **Exploratory Data Analysis & Statistical Testing**: Parametric (t-tests), non-parametric (Mann-Whitney), and categorical ($\chi^2$) associations across climatic and demographic dimensions.
 4. **Supervised Machine Learning Pipeline**: Training and evaluation of 5 classification models (Logistic Regression, Naive Bayes, LDA, QDA, KNN) with ROC-AUC and PR-AUC validation.
-5. **Interactive Shiny Dashboard**: A production-grade dashboard built with `bslib` featuring a dark navy (`#1b2631`) and turquoise (`#18bc9c`) theme, interactive Leaflet maps, Plotly visualizations, DT data tables, and real-time inference.
+5. **Interactive Shiny Dashboard**: A production-grade dashboard built with `bslib` featuring a modern minimalist light SaaS theme (`#F8FAFC` background, `#FFFFFF` cards, `#2563EB` primary blue, `#0D9488` teal accent), interactive light Leaflet maps, Plotly visualizations, DT data tables, and real-time inference.
 
 ---
 
